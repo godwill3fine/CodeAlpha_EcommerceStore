@@ -1,0 +1,19 @@
+import express, { Application } from "express";
+import cors from "cors";
+import routes from "./routes/index.js";
+import { errorHandler } from "./middleware/error.middleware.js";
+
+const app: Application = express();
+
+// Core middleware
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true}));
+
+// API routes
+app.use("/api", routes);
+
+// Global Error Handler (Must be registered last)
+app.use(errorHandler);
+
+export default app;
