@@ -1,128 +1,282 @@
-# **Requirement Analysis**
+# Requirement Analysis: Simple E-commerce Website
 
-## **Requirements**
+## 1. Scope
 
-**Product Listing**\
-*User Actions*
+### In scope
 
-- **Browse** product catalogue: View lists or grids of available products and navigate across pages or load more items via infinite scroll.
-- **Search**: Query products using keywords
-- **Filter**: Narrow down listings by price range, ratings, stock availability etc.
-- **Sort**: Re-oder the product lists by price, ratings,newest arrivals.
-- **View quick details**: See essential preview data on the card (Thumbnail image, title, price, etc).
-- **Navigate to product details**: Open full product details page.
-- **Quick actions**: Add a product directly to shopping cart or save it to wishlist.
+- Product catalogue (browse and search)
+- Product details
+- Shopping cart
+- Registration and login
+- Order processing (simple checkout)
+- Stock validation (simple)
 
-  *Information the application needs*
-- **Core product details**:
-  - Unique identifier (`product_id`/SKU).
-  - Title/Name.
-  - Price.
-  - Brand or Manufacturer name.
-  - Search query terms.
-  - Filter parameters.
-  - Pagination state (current page number or items per page limit).
-  - User context-- Authentication status and role.
-  - Media (Thumbnail image).
+### Out of scope (for now)
 
-  *What happens when the operation succeeds*
-- **Back-end/API**:
-  - HTTP status code: Returns `200 OK`.
-  - Payload delivery -- Sends structured JSON payload:
-    - Array of matching product object.
-    - Pagination metadata.
-    - Applied query state.
-- **Front-end/UI**:
-  - Render products (Grid/Lists).
-  - Update navigation controls.
-  - Sync browser URL.
-  - Zero-Result Edge Case (Valid success): If the query succeeds but zero products match, UI displays `No products found`.
+These were deliberately left out. Do not design for them yet.
 
-  *What should happen when the operation fails*
-- **Back-end/API**
-  - `400 Bad Request` for invalid query parameter.
-  - `401 Unauthorized` / `403 Forbidden` unauthorized user or standard customer tries to access restricted listing.
-  - `500 Internal Server error` / `503 Service Unavailable` connection drops, query times out or search engine unreachable.
-  - Sanitize error responses.
-  - Fallback mechanism (Graceful degradation).
-- "**Front-end/UI**
-  - Clear user friendly feedback, `We are having trouble loading products right now`
-  - Provide recovery options, retry button to retrigger API request.
-  - Preserve user data, keep user selected filter or search bar text.
-  - Partial failure isolation. If the auxiliary data fails, still render the product grid rather than failing the entire page.
+- Product variants
+- Customer reviews or ratings
+- Advanced filtering and sorting
+- Coupon codes and discounts
+- Email verification
+- Password reset
+- Guest carts and guest cart merging
+- Payment gateway integration
+- Shipping methods and address management
+- Wishlist and "save for later"
+- "Buy now" (checkout is always through the cart)
+- Related products
+- Product categories and breadcrumbs
+- Multiple images, video, rich text descriptions and technical specification tables
+- User roles and an admin interface (products come from seed data)
+- Account lockout and rate limiting
+- Taxes and shipping costs
 
-**Product details**\
-  *User actions*
+---
 
-- Inspect media gallery.
-- Read comprehensive specification.
-- Check real-time availability.
-- Specify quantity.
-- Purchase and save actions:
-  - Add to cart.
-  - Buy now.
-  - Save to wishlist.
-- Engage with reviews and Q&As
-  - Read customer reviews.
-  - Submit review.
-- Discover related items.
+## 2. General Rules
 
-  *What information does the application need*
-- Core product information:
-  - Unique identifier (`product_id`), URL-friendly `slug`
-  - Full product title, brand information, category breadcrumbs.
-  - Full rich text description.
-  - Price.
-- High resolution media gallery (`media_url`,`media_type`,`display_order`,`alt_text`)
-- Technical specification.
-- Customer reviews and Q&A
-- Related products.
-- User session and context.
+- **Authentication:** Browsing and searching products is public. Adding to cart, checkout and viewing orders require login.
+- **Authorization:** A user can only see and change their own cart and orders.
+- **Money:** One currency. Store amounts as integers in minor units (e.g. cents), or as `DECIMAL`. Never use floating point.
+- **Email:** Trimmed and lowercased before use.
+- **Passwords:** Sent as plain text only over HTTPS. Stored hashed (bcrypt or argon2), never in plain text.
+- **Quantity:** A whole number of at least 1.
 
-  *What should happen when the operation succeeds*
-- **Back-end/API**
-  - HTTP status code: Return `200 OK`
-  - Payload delivery.
-- **Front-end/UI**
-  - Render complete product view.
-  - Load secondary metadata
+---
 
-  *What should happen when the operation fails*
-  **Back-end**
-  - `404`, `404`, `500`, `503` error statuses.
-  - Graceful partial data degradation.
-  - Sanitize error responses.
-  **Front-end**
-  - Handle `404 Not found` as well as `503` and `500`.
+## 3. Product Listing
 
-**Shopping Cart**
-  *User actions*
+### User actions
+
+- **Browse** the product catalogue as a grid or list, moving between pages (standard pagination).
+- **Search** products by keyword.
+- **View quick details** on each product card: thumbnail, title, price, brand.
+- **Open** the full product details page.
+- **Add to cart** directly from a card (requires login; see Shopping Cart).
+
+### Information the application needs
+
+- Product: `product_id`, title, price, brand, thumbnail image, stock status (in stock / out of stock).
+- Search term (trimmed). An empty search returns the full catalogue.
+- Pagination: current page and page size (default 20).
+- Sort order: fixed, newest first. This keeps pagination stable. User-selectable sorting is out of scope.
+- Whether the user is logged in.
+
+### On success
+
+- Render the products as a grid or list.
+- Update the pagination controls.
+- Keep the browser URL in sync with the page and search term.
+- **Zero results** is a valid success. Show `No products found`.
+
+### On failure
+
+- Show a friendly message: `We are having trouble loading products right now`.
+- Provide a **Retry** button that repeats the request.
+
+---
+
+## 4. Product Details
+
+### 4.1. User actions
+
+- View the product's image, description and price.
+- See whether the product is in stock.
+- Choose a quantity.
+- **Add to cart.**
+
+### 4.2. Information the application needs
+
+- `product_id` and a URL-friendly `slug`.
+- Title, brand, price.
+- Description (plain text).
+- Main image (`image_url`, `alt_text`).
+- Stock quantity (used for availability).
+- Whether the user is logged in.
+
+### 4.3. On success
+
+- Render the full product view.
+- If out of stock, show `Out of stock` and disable the Add to cart button.
+
+### 4.4. On failure
+
+- `404`: show a "Product not found" page with a link back to the catalogue.
+- `500` / `503`: show a friendly error with a Retry button.
+
+---
+
+## 5. Stock (Simple)
+
+- `stock_quantity` is stored on the product and is never negative.
+- **Product pages and cards** show in stock or out of stock.
+- **Adding to cart:** reject a quantity that would put the cart above the available stock. Show `Only N left in stock`.
+- **Checkout:** stock is checked again at checkout and decremented in the same database transaction that creates the order (see Order Processing).
+- Stock is not reserved while items sit in a cart.
+
+---
+
+## 6. Shopping Cart
+
+### 6.1. User actions
 
 - View cart contents.
 - Update item quantity.
-- Remove cart items.
-- Clear entire cart.
-- Manage guest cart on login.
-- Save for later or move to wishlist.
+- Remove an item.
+- Clear the entire cart.
 - Proceed to checkout.
 
-  *What information does the app need*
-- Unique Identifier (`cart_id`).
-- Owner identity (either `user_id` for logged in customer, or `guest_id` for guest).
-- Cart line item:
-  - Line identifier (`cart_ite_id`)
-  - Product reference.
-  - Requested quantity.
-  - Current price
+Adding to the cart requires login. A logged-out user who clicks **Add to cart** is redirected to login, then returned to the product they were viewing.
 
-  *What happens when the operation succeeds*
-  **Back-end**
-- Insert a new row into cart items or increment quantity if product already exists.
-- Update or overwrite quantity of the target cart item or delete if quantity is `0`.
-- Remove/Clear specific row from cart items.
-- Recalculate totals dynamically.
+### 6.2. Information the application needs
 
-  **Front-end**
-- Update cart badge and totals.
-- Provide visual confirmation e.g. `Added to cart`.
-- On update or removal, smoothly update the subtotal, if last item is removed transition to an empty cart.
+- `cart_id`, owned by one `user_id`. Each user has one active cart.
+- Cart items:
+  - `cart_item_id`
+  - `product_id`
+  - `quantity`
+- A product appears at most once per cart (unique on `cart_id` + `product_id`).
+- Price is **not** stored on the cart item. The cart shows the product's current price, and the price is only copied when an order is placed.
+
+### 6.3. On success
+
+- Update the cart badge and totals.
+- Show a confirmation such as `Added to cart`.
+- Adding a product already in the cart increases its quantity.
+- When the quantity is updated or an item is removed, update the subtotal.
+- When the last item is removed, show an empty cart state.
+
+### 6.4. On failure
+
+- Quantity above stock: show `Only N left in stock` and keep the current quantity.
+- Item no longer available (out of stock or product removed): flag the item in the cart and block checkout until the user fixes it.
+- Server or network error: show a friendly message with a retry option.
+
+---
+
+## 7. Registration
+
+### 7.1. User actions
+
+- Fill in and submit the registration form.
+
+### 7.2. Information the application needs
+
+- Email (trimmed, lowercased). Must be unique.
+- Password (minimum 8 characters).
+- Full name.
+
+### 7.3. On success
+
+- Create the account.
+- Log the user in automatically and redirect them to the page they came from, or the catalogue.
+
+### 7.4. On failure
+
+- Show inline, field-level errors and highlight invalid fields.
+- Keep non-sensitive inputs and clear the password field.
+- **Duplicate email** (`409`): show `An account with this email already exists`, with a `Log in` link.
+- Server or network error: show a friendly message and let the user retry.
+
+---
+
+## 8. Login and Logout
+
+### 8.1. User actions
+
+- Submit email and password.
+- Log out.
+
+### 8.2. Information the application needs
+
+- Email (trimmed, lowercased) and password.
+
+### 8.3. On success
+
+- Login: redirect to the page the user originally wanted, or the catalogue.
+- Logout: end the session and return to the catalogue.
+
+### 8.4. On failure
+
+- Show `Invalid email or password. Please try again.` Never reveal which of the two was wrong.
+- Keep the email and clear the password field.
+
+---
+
+## 9. Order Processing
+
+### 9.1. User actions
+
+- Start checkout from the cart.
+- Review the order and confirm it.
+- View the order confirmation.
+
+### 9.2. Information the application needs
+
+- `user_id` and the active `cart_id`.
+- Cart items with current prices.
+- Order total (the sum of line totals, with no tax or shipping).
+
+### Checkout steps
+
+1. The customer reviews the cart items and the total.
+2. The system validates that each product exists and has enough stock.
+3. The customer confirms the order.
+4. In **one database transaction**, the system:
+   - re-checks and decrements stock using a condition such as `UPDATE ... SET stock_quantity = stock_quantity - qty WHERE product_id = ? AND stock_quantity >= qty`, so two buyers cannot take the last item
+   - creates the order (`order_id`, `user_id`, `status = placed`, `total`, `created_at`)
+   - creates the order items (`order_item_id`, `order_id`, `product_id`, `product_title`, `unit_price`, `quantity`)
+   - clears the cart
+5. If any step fails, the whole transaction rolls back. No partial orders and no stock changes.
+6. The customer is shown an order confirmation.
+
+Order items store the title and unit price at the time of purchase, so later product changes do not alter past orders.
+
+### 9.3. On success
+
+- Redirect to the order confirmation page (order number, items, total).
+- Reset the header cart badge.
+
+### 9.4. On failure
+
+- **Item out of stock, or less stock than requested** (`409`): the order is not created. Show a message naming the affected item(s) and a link back to the cart.
+- **Price changed since the user reviewed the order** (`409`): the order is not created. Show the updated total and ask the user to confirm again.
+- **Server or network error:** show `We couldn't place your order. You have not been charged.` and a retry option. Retrying must not create a duplicate order.
+
+### Viewing orders later
+
+- A simple **My orders** page lists the user's orders, newest first.
+- Each order has its own page (`/orders/{order_id}`), visible only to the user who placed it.
+
+---
+
+## 10. Backend Behaviour
+
+### Status codes
+
+| Code | When |
+| ------ | ------ |
+| `400` / `422` | Malformed or invalid input (bad quantity, short password, invalid email) |
+| `401` | Not logged in, or invalid credentials |
+| `403` | Logged in but not allowed to access the resource |
+| `404` | Product, cart item or order does not exist (also used for another user's order, so its existence isn't revealed) |
+| `409` | Conflict: duplicate email, or insufficient stock |
+| `500` / `503` | Database failure, query timeout, or other system error |
+
+### Error responses
+
+- Sanitize every error response. Never expose stack traces, SQL or internal details.
+- Return a consistent shape, for example `{ "error": { "code": "...", "message": "..." } }`.
+- Log full error details on the server only.
+
+### Testing failure
+
+Each status code above should have at least one test: invalid input, unauthenticated access, accessing another user's order, missing product, duplicate registration, overselling, and a simulated database failure.
+
+---
+
+## 11. Later (not part of this version)
+
+Items from the out-of-scope list are expected to be added later. The data model should not block them, but nothing needs to be built for them now.
