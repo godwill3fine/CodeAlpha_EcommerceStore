@@ -13,7 +13,8 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "migrate": "node scripts/migrate.js",
-    "migrate:down": "node scripts/rollback.js"
+    "migrate:down": "node scripts/rollback.js",
+    "seed": "node scripts/seed.js"
   },
   "repository": {
     "type": "git",
