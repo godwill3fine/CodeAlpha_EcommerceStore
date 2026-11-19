@@ -1,3 +1,3 @@
 # Entity relationship Diagram
 
-![ER Diagrams](image.png)
+![ER Diagrams](/docs/figures/erdiagram.png)
