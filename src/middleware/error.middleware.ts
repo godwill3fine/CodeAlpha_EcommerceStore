@@ -1,20 +1,45 @@
 import { Request, Response,NextFunction } from "express";
 
-export interface AppError extends Error {
-    statusCode? : number;
+export class AppError extends Error {
+    public statusCode: number;
+    public code: string;
+    public details?: Record<string, string>;
+
+    constructor(
+        statusCode: number,
+        code: string,
+        message: string,
+        details?: Record<string, string>
+    ) {
+        super(message);
+        this.name = "AppError";
+        this.statusCode = statusCode;
+        this.code = code;
+        this.details = details;
+    }
 }
 
 export const errorHandler = (
-    err: AppError,
+    err: Error,
     _req: Request,
     res: Response,
     _next: NextFunction
 ): void => {
-    const statusCode = err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
-
-    res.status(statusCode).json ({
-        status: "error",
-        message
-    });
+    if (err instanceof AppError) {
+        res.status(err.statusCode).json({
+            error: {
+                code: err.code,
+                message: err.message,
+                ...(err.details && { details: err.details }),
+            },
+        });
+    } else {
+        console.error(err);
+        res.status(500).json({
+            error: {
+                code: "INTERNAL_SERVER_ERROR",
+                message: "An unexpected error occurred.",
+            },
+        });
+    }
 };
