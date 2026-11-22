@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Catalogue</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1>Shop</h1>
+        <form id="search-form">
+            <input type="search" placeholder="Search" id="search-input" aria-label="Search Product">
+            <button type="submit" maxLength="100">Search</button>
+        </form>
+    </header>
+    <main>
+        <p id="status"></p>
+        <button type="button" id="retry-btn" hidden="true">Try again</button>
+        <ul id="product-grid">
+
+        </ul>
+        <nav id="pagination">
+            <button id="prev-btn">Previous</button>
+            <span id="page-info"></span>
+            <button id="next-btn">Next</button>
+        </nav>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>

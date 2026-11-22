@@ -5,6 +5,8 @@ import { errorHandler } from "./middleware/error.middleware.js";
 
 const app: Application = express();
 
+app.use(express.static("public"));
+
 // Core middleware
 app.use(cors());
 app.use(express.json());
