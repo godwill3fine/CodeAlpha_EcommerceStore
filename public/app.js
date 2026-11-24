@@ -126,8 +126,6 @@ function readStateFromURL() {
     const rawPage = Number(params.get("page"));
     currentPage = Number.isInteger(rawPage) && rawPage >= 1 ? rawPage: 1;
 
-
-
 }
 
 function updateURL() {
