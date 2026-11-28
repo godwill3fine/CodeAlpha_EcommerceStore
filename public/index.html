@@ -26,7 +26,10 @@
         </ul>
         <ul id="nav-icons">
             <li>
-                <span class="material-symbols-outlined" role="img" aria-label="Shopping bag">shopping_bag</span>
+                <button type="button" id="cart-toggle" aria-label="Open cart" aria-expanded="false" aria-controls="cart-panel">
+                    <span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span>
+                    <span id="cart-count" hidden>0</span>
+                </button>
             </li>
             <!-- menu button stays hidden until it has behaviour -->
             <li hidden><span class="material-symbols-outlined" role="img" aria-label="Menu">menu</span></li>
@@ -45,5 +48,6 @@
     </main>
 
     <script src="app.js"></script>
+    <script src="cart.js"></script>
 </body>
 </html>

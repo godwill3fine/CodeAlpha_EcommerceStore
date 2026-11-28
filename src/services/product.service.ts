@@ -39,6 +39,14 @@ const COUNT_SQL = `
     ${WHERE_CLAUSE}
 `;
 
+const DETAIL_SQL = `
+    SELECT product_id::int AS id, slug, title, brand, description, price,
+        image_url AS "imageUrl", image_alt AS "altText",
+        stock_quantity AS "stockQuantity"
+FROM products
+WHERE product_id = $1
+`;
+
 export async function getProducts(pattern: string, page: number) {
     const offset = (page - 1) * PAGE_SIZE;
 
@@ -56,4 +64,10 @@ export async function getProducts(pattern: string, page: number) {
             totalPages: Math.ceil(totalItems / PAGE_SIZE),
         },
     };
+}
+
+export async function getProductById(id: number) {
+    const productDetail = await query<Product>(DETAIL_SQL, [id]);
+
+    return productDetail.rows[0] ?? null;
 }
