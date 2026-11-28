@@ -15,6 +15,7 @@ let currentPage = 1;
 function renderProducts(products) {
     grid.replaceChildren();
 
+
     for (const product of products) {
         const productCard = document.createElement("li");
         productCard.className = "product-card";
@@ -47,8 +48,13 @@ function renderProducts(products) {
 
         const title = document.createElement("h2");
         title.className = "product-title";
-        title.textContent = product.title;
-        title.title = product.title;
+            
+        const link = document.createElement("a");
+        link.href = "product.html?id=" + product.id;
+        link.textContent = product.title;
+        link.title = product.title;
+            
+        title.appendChild(link);
         body.appendChild(title);
 
         const meta = document.createElement("div");
@@ -77,6 +83,10 @@ function renderProducts(products) {
         addToCartBtn.textContent = "Add to cart";
         addToCartBtn.disabled = product.stockQuantity <= 0;
         body.appendChild(addToCartBtn);
+        addToCartBtn.addEventListener("click", async () => {
+            await addToCart(product.id, 1);
+            
+        });
 
         productCard.appendChild(body);
         grid.appendChild(productCard);
