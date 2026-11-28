@@ -668,13 +668,13 @@ body.cart-open {
     background: #fff;
 }
 
-.cart-line-media::before {
+/* .cart-line-media::before {
     content: "image";
     font-family: "Material Symbols Outlined";
     font-size: 1.75rem;
     line-height: 1;
     color: #c8c6c6;
-}
+} */
 
 .cart-line-media img {
     position: absolute;
@@ -790,6 +790,157 @@ body.cart-open {
     opacity: 1;
     visibility: visible;
     transform: translate(-50%, 0);
+}
+
+
+/* ---------- login and registration pages ---------- */
+
+.auth-page {
+    max-width: 30rem;
+    padding: 3rem 1.5rem 4rem;
+}
+
+.auth-page form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    margin-bottom: 1.75rem;
+}
+
+.form-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.form-row label {
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.form-row input {
+    height: 3rem;
+    padding: 0 1.1rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    transition: border-color 0.2s;
+}
+
+.form-row input:hover {
+    border-color: #bdbdbd;
+}
+
+.form-row input:focus {
+    border-color: var(--text);
+}
+
+.form-row input[aria-invalid="true"] {
+    border-color: var(--danger);
+    background: var(--danger-bg);
+}
+
+.field-hint {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.field-error {
+    font-size: 0.85rem;
+    color: var(--danger);
+}
+
+.form-error {
+    padding: 0.75rem 1rem;
+    border-radius: 12px;
+    background: var(--danger-bg);
+    color: var(--danger);
+    font-size: 0.9rem;
+    line-height: 1.45;
+}
+
+/* no gap or empty red box while there is no message */
+.field-error:empty,
+.form-error:empty {
+    display: none;
+}
+
+.auth-page button[type="submit"] {
+    height: 3rem;
+    margin-top: 0.25rem;
+    border: none;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.auth-page button[type="submit"]:hover:not(:disabled) {
+    background: var(--accent-hover);
+}
+
+.auth-page button[type="submit"]:disabled {
+    background: var(--surface-muted);
+    color: #9a9a9a;
+    cursor: not-allowed;
+}
+
+/* the "create an account" and "back to the shop" lines under the form */
+.auth-page > p {
+    margin-top: 0.5rem;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+}
+
+.auth-page > p a {
+    color: var(--text);
+    font-weight: 500;
+}
+
+/* ---------- header: log in / log out ---------- */
+
+#auth-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.9rem;
+}
+
+.auth-name {
+    max-width: 10rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.auth-link {
+    display: inline-flex;
+    align-items: center;
+    height: 2.5rem;
+    padding: 0 1.1rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color 0.2s;
+}
+
+.auth-link:hover {
+    border-color: var(--text);
+}
+
+@media (max-width: 480px) {
+    .auth-name {
+        max-width: 6rem;
+    }
 }
 
 /* ---------- small screens ---------- */

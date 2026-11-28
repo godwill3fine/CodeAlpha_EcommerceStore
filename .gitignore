@@ -5,4 +5,7 @@ node_modules/
 dist/
 
 # Environment variables
-.env/
+.env
+
+cookies.txt
+cookies2.txt
