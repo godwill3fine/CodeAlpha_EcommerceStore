@@ -33,6 +33,10 @@ export const errorHandler = (
                 ...(err.details && { details: err.details }),
             },
         });
+    } else if(err instanceof SyntaxError && "status" in err && err.status === 400){
+        res.status(400).json({
+            error: { code: "INVALID_JSON", message: "Request body must be valid JSON." },
+        });
     } else {
         console.error(err);
         res.status(500).json({

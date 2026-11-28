@@ -1,6 +1,6 @@
 import { AppError } from "../middleware/error.middleware.js";
 import { Request, Response, NextFunction } from "express";
-import { getProducts } from "../services/product.services.js";
+import { getProductById, getProducts } from "../services/product.service.js";
 
 
 const pageError = () =>
@@ -40,6 +40,20 @@ function toSearchPattern(search: string): string {
     return `%${escaped}%`;
 }
 
+const idError = () =>
+    new AppError(400, "VALIDATION_ERROR", "Invalid path parameters.", {
+        id: "ID must be a whole number between 1 and 2147483647.",
+    });
+function parseId(raw: unknown): number {
+        if (typeof raw !== "string" || !/^\d+$/.test(raw)) throw idError(); 
+        const id = Number(raw);
+        if(id < 1 || id > 2147483647) throw idError();
+        return id;
+}
+
+function notFoundError() {
+    return new AppError(404, "NOT_FOUND", "Product not found");
+}
 
 export const listProducts = async ( 
     req: Request,
@@ -58,4 +72,22 @@ export const listProducts = async (
         next(err);
     }
 }
+
+export const getProduct = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+): Promise<void> => {
+    try {
+        const id = parseId(req.params.id);
+
+        const result = await getProductById(id);
+
+        if(result === null) throw notFoundError();
+
+        res.status(200).json({ data: result});
+    } catch (err) {
+        next(err);
+    }
+} 
 
