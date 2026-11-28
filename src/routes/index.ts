@@ -2,7 +2,7 @@ import { Router } from "express";
 
 import { getHealth } from "../controllers/health.controller.js";
 import { listProducts, getProduct } from "../controllers/product.controller.js";
-import { summarizeCart, viewCart, addCartItem, changeCartItem, deleteCartItem } from "../controllers/cart.controller.js";
+import { viewCart, addCartItem, changeCartItem, deleteCartItem } from "../controllers/cart.controller.js";
 import { register, login, logout, me } from "../controllers/auth.controller.js";
 
 import { AppError } from "../middleware/error.middleware.js";
@@ -13,7 +13,6 @@ const router = Router();
 router.get("/health", getHealth);
 router.get("/products", listProducts);
 router.get("/products/:id", getProduct);
-router.post("/cart/summary", summarizeCart);
 router.post("/auth/register", register);
 router.post("/auth/login", login);
 router.post("/auth/logout", logout);

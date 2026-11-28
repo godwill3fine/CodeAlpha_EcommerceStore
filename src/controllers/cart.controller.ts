@@ -1,5 +1,5 @@
 import { AppError } from "../middleware/error.middleware.js";
-import { CartItemInput, getCartSummary, getCart, addToCart, updateCartItem, removeCartItem } from "../services/cart.service.js";
+import { getCart, addToCart, updateCartItem, removeCartItem } from "../services/cart.service.js";
 import { Request, Response, NextFunction } from "express";
 import { currentUserId } from "../middleware/auth.middleware.js"
 
@@ -18,11 +18,11 @@ function parseAddItemBody(body: unknown): { productId: number; quantity: number 
     const quantity = (body as { quantity?: unknown } | null | undefined)?.quantity;
     const problems: Record<string, string> = {};
 
-    if (typeof productId !== "number" || !Number.isInteger(productId) || productId < 1) {
-        problems["productId"] = "Product id must be a positive whole number.";
+    if (!isWholeNumber(productId, MAX_INT32)) {
+        problems["productId"] = "Product id must be a whole number of at least 1.";
     }
-    if (typeof quantity !== "number" || !Number.isInteger(quantity) || quantity < 1 || quantity > MAX_CART_ITEMS) {
-        problems["quantity"] = `Quantity must be a whole number from 1 to ${MAX_CART_ITEMS}.`;
+    if (!isWholeNumber(quantity, 99)) {
+        problems["quantity"] = "Quantity must be a whole number from 1 to 99.";
     }
 
     if (Object.keys(problems).length > 0 || typeof productId !== "number" || typeof quantity !== "number") {
@@ -31,66 +31,6 @@ function parseAddItemBody(body: unknown): { productId: number; quantity: number 
     return { productId, quantity };
 }
 
-function parseCartItems(body: unknown): CartItemInput[]{
-    const items = (body as {items?: unknown} | null | undefined)?.items;
-
-    if(!Array.isArray(items)){
-        throw cartError({
-            items: "Items must be an array"
-        });
-    }
-    if(items.length > MAX_CART_ITEMS){
-        throw cartError({
-            items: `Items cannot contain more than ${MAX_CART_ITEMS} entries`
-        })
-    }
-
-    const problems: Record<string, string> = {};
-    const cleaned: CartItemInput[] = [];
-
-    const seen = new Set<number>();
-    
-    for (let i=0; i<items.length; i++){
-        const { productId, quantity } = ((items[i] ?? {}) as { productId?: unknown; quantity?: unknown });
-
-        if (!isWholeNumber(productId, MAX_INT32)) {
-            problems[`items[${i}].productId`] = "Product id must be a whole number of at least 1.";
-        }
-
-        if (!isWholeNumber(quantity, MAX_INT32)) {
-            problems[`items[${i}].quantity`] = "Quantity must be a whole number of at least 1.";
-        }
-        if(isWholeNumber(productId, MAX_INT32) && isWholeNumber(quantity, MAX_INT32)){
-            if(seen.has(productId)){
-                problems[`items[${i}].productId`] = "This product appears more than once. Combine ot into one entry."
-            } else {
-                seen.add(productId);
-                cleaned.push({ productId, quantity })
-            }
-        }
-    }
-    if(Object.keys(problems).length > 0){
-        throw cartError(problems);
-    }
-    return cleaned;
-
-}
-
-export const summarizeCart = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-): Promise<void> => {
-    try{
-        const items = parseCartItems(req.body);
-        const summary = await getCartSummary(items);
-
-        res.status(200).json({data: summary});
-
-    } catch(err) {
-        next(err);
-    }
-}
 
 export async function viewCart(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {

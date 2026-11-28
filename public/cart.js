@@ -1,46 +1,25 @@
-const CART_KEY = "cart";
-
-function loadCart(){
-    try{
-        const raw = localStorage.getItem(CART_KEY);
-        if(raw === null) return [];
-        const parsed = JSON.parse(raw);
-        if(!Array.isArray(parsed)) return [];
-
-        return parsed.filter((entry) => 
-            entry !== null &&
-            Number.isInteger(entry.productId) && entry.productId >= 1 &&
-            Number.isInteger(entry.quantity) && entry.quantity >= 1
-        );
-    } catch {
-        return [];
-    }
+try {
+    localStorage.removeItem("cart");
+} catch {
+    // storage unavailable: nothing to clean up
 }
 
-function saveCart(items) {
-    try{
-        localStorage.setItem(CART_KEY, JSON.stringify(items));
-    } catch {
-        console.error("Could not save cart");
-    }
-}
+const EMPTY_CART = { items: [], subtotal: "0.00", itemCount: 0 };
 
-async function requestCartSummary(items) {
+async function cartRequest(url, options = {}) {
     try {
-        const response = await fetch("/api/cart/summary", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ items }),
-        });
-        const body = await response.json();
-        return response.ok ? { ok: true, summary: body.data } : { ok: false, status: response.status, error: body.error };
-
-    } catch (err){
+        const result = await apiRequest(url, options);
+        if (result.status === 401) {
+            redirectToLogin();
+            return { ok: false, status: 401, handled: true, body: null };
+        }
+        return result;
+    } catch {
         return {
             ok: false,
             status: 0,
-            error: { code: "NETWORK_ERROR", message: "Could not reach the server. Please try again." }
-        }
+            body: { error: { code: "NETWORK_ERROR", message: "Could not reach the server. Please try again." } },
+        };
     }
 }
 
@@ -99,7 +78,15 @@ function closeCart() {
     document.body.classList.remove("cart-open");
 }
 
-cartToggle.addEventListener("click", openCart);
+cartToggle.addEventListener("click", async () => {
+    await authReady;
+    if (!currentUser) {
+        redirectToLogin();
+        return;
+    }
+    openCart();
+    refreshCart();
+});
 cartOverlay.addEventListener("click", closeCart);
 cartClose.addEventListener("click", closeCart);
 document.addEventListener("keydown", (event) => {
@@ -164,7 +151,7 @@ function buildCartLine(item) {
     minus.type = "button";
     minus.setAttribute("aria-label", "Decrease Quantity");
     quantity.appendChild(minus);
-    minus.addEventListener("click", () => setCartQuantity(item.productId, item.quantity - 1));
+    minus.addEventListener("click", () => setCartQuantity(item.cartItemId, item.quantity - 1));
 
     // Output
     const output = document.createElement("output");
@@ -177,7 +164,7 @@ function buildCartLine(item) {
     plus.type = "button";
     plus.setAttribute("aria-label", "Increase Quantity");
     quantity.appendChild(plus);
-    plus.addEventListener("click", () => setCartQuantity(item.productId, item.quantity + 1));
+    plus.addEventListener("click", () => setCartQuantity(item.cartItemId, item.quantity + 1));
 
     if(item.quantity <= 1){
         minus.disabled = true;
@@ -194,7 +181,7 @@ function buildCartLine(item) {
     remove.textContent = "Remove";
     remove.type = "button";
     info.appendChild(remove);
-    remove.addEventListener("click", () => removeFromCart(item.productId));
+    remove.addEventListener("click", () => removeFromCart(item.cartItemId));
 
     line.appendChild(info);
 
@@ -207,7 +194,6 @@ function buildCartLine(item) {
     return line;
 }
 
-let cartEntries = loadCart();
 
 function showCartMessage(text) {
     cartMessage.textContent = text;
@@ -232,99 +218,67 @@ function notifyCart(text) {
     }
 }
 
-async function updateCart(newEntries){
-    showCartMessage("");
-    const result = await requestCartSummary(newEntries);
-    if(result.ok){
-        cartEntries = newEntries;
-        saveCart(cartEntries);
-        renderCartSummary(result.summary);
+async function applyCartResult(result) {
+    if (result.ok) {
+        renderCartSummary(result.body.data);
         return true;
-    } else {
-        notifyCart(cartErrorMessage(result.error));
+    }
+    if (result.handled) {
         return false;
     }
-}
 
-async function addToCart(productId, quantity){
-    const copy = cartEntries.map((entry) => ({ productId: entry.productId, quantity: entry.quantity }));
-    const existing = copy.find((entry) => entry.productId === productId);
-    if(existing){
-        existing.quantity += quantity;
-    } else {
-        copy.push({ productId, quantity });
+    notifyCart(cartErrorMessage(result.body && result.body.error));
+    if (result.status === 404) {
+        await refreshCart();
     }
-    return updateCart(copy);
+    return false;
 }
 
-async function setCartQuantity(productId, quantity) {
-    const copy = cartEntries.map((entry) => ({ productId: entry.productId, quantity: entry.quantity }));
-    const existing = copy.find((entry) => entry.productId === productId);
-    if (!existing) return false;
-    existing.quantity = quantity;
-    return updateCart(copy);
+async function addToCart(productId, quantity) {
+    await authReady;
+    if (!currentUser) {
+        redirectToLogin();
+        return false;
+    }
+
+    showCartMessage("");
+    const result = await cartRequest("/api/cart/items", {
+        method: "POST",
+        body: JSON.stringify({ productId, quantity }),
+    });
+    return applyCartResult(result);
 }
 
-async function removeFromCart(productId){
-    return updateCart(cartEntries.filter((entry) => entry.productId !== productId));
-    
+async function setCartQuantity(cartItemId, quantity) {
+    showCartMessage("");
+    const result = await cartRequest(`/api/cart/items/${cartItemId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ quantity }),
+    });
+    return applyCartResult(result);
 }
 
-const EMPTY_SUMMARY = { items: [], subtotal: "0.00", itemCount: 0 };
+async function removeFromCart(cartItemId) {
+    showCartMessage("");
+    const result = await cartRequest(`/api/cart/items/${cartItemId}`, {
+        method: "DELETE",
+    });
+    return applyCartResult(result);
+}
 
 async function refreshCart() {
-    let notice = "";
-    let result = cartEntries.length === 0 
-        ? { ok: true, summary: EMPTY_SUMMARY } 
-        : await requestCartSummary(cartEntries);
-    for(let attempt=0; attempt<3 && !result.ok 
-        && (result.status === 404 || result.status === 409); attempt++){
-            cartEntries = await repairCart(cartEntries, result.error);
-            saveCart(cartEntries);
-            notice = "Your cart was updated because some items changed or are no longer available."
-            result = cartEntries.length === 0
-                ? { ok: true, summary: EMPTY_SUMMARY }
-                : await requestCartSummary(cartEntries);
-    }
-    if(result.ok){
-        renderCartSummary(result.summary);
-        notifyCart(notice);
-    } else {
-        notifyCart(cartErrorMessage(result.error));
+    await authReady;
+    if (!currentUser) {
+        renderCartSummary(EMPTY_CART);
+        return;
     }
 
+    const result = await cartRequest("/api/cart");
+    if (result.ok) {
+        renderCartSummary(result.body.data);
+    } else if (!result.handled) {
+        notifyCart(cartErrorMessage(result.body && result.body.error));
+    }
 }
 
 refreshCart();
-
-function problemIndexes(error) {
-    const indexes = [];
-    for (const key of Object.keys(error.details || {})) {
-        const match = /^items\[(\d+)\]/.exec(key);
-        if (match) indexes.push(Number(match[1]));
-    }
-    return indexes;
-}
-
-async function repairCart(entries, error){
-    const bad = new Set(problemIndexes(error));
-    const repaired = [];
-
-    for(let i=0; i<entries.length; i++){
-        const entry = entries[i];
-        if(!bad.has(i)){
-            repaired.push(entry);
-            continue;
-        }
-        if(error.code === "PRODUCT_NOT_FOUND"){
-            continue;
-        }
-        const response = await fetch(`/api/products/${entry.productId}`);
-        if (!response.ok) continue;          
-        const { data } = await response.json();
-        if(data.stockQuantity >= 1){
-            repaired.push({ productId: entry.productId, quantity: Math.min(entry.quantity, data.stockQuantity) });
-        }
-    }
-    return repaired;
-}
