@@ -98,6 +98,7 @@ const CART_PANEL_HTML = `
             </div>
             <div class="cart-footer">
                 <button type="button" id="order-continue" class="cart-checkout">Continue shopping</button>
+                <a id="order-view" class="cart-link" href="/orders.html">View order details</a>
             </div>
         </div>
     </aside>
@@ -127,6 +128,7 @@ const orderConfirmation = document.getElementById("order-confirmation");
 const orderNumber = document.getElementById("order-number");
 const orderTotal = document.getElementById("order-total");
 const orderContinue = document.getElementById("order-continue");
+const orderView = document.getElementById("order-view");
 
 const CART_VIEWS = { cart: cartView, checkout: checkoutForm, confirmation: orderConfirmation };
 const CART_TITLES = { cart: "Your cart", checkout: "Shipping details", confirmation: "Order placed" };
@@ -229,6 +231,7 @@ async function handleCheckoutResult(result) {
         const order = result.body.data;
         orderNumber.textContent = "#" + order.id;
         orderTotal.textContent = "$" + order.total;
+        orderView.href = "/orders.html?id=" + order.id;
         renderCartSummary(EMPTY_CART);
         showCartView("confirmation");
         orderContinue.focus();

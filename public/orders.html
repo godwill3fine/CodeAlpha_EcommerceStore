@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My orders</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <header>
+        <a class="back-link" href="/">Back to the shop</a>
+        <ul id="nav-icons">
+            <li id="auth-nav"></li>
+        </ul>
+    </header>
+
+    <main>
+        <a class="back-link" id="orders-back" href="orders.html" hidden>All orders</a>
+        <h1 id="orders-title">My orders</h1>
+        <p id="status"></p>
+        <button type="button" id="retry-btn" hidden>Try again</button>
+        <ul id="orders-list" hidden></ul>
+        <article id="order-detail" hidden></article>
+    </main>
+
+    <script src="/auth.js"></script>
+    <script src="/orders.js"></script>
+</body>
+</html>

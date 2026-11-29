@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { AppError } from "../middleware/error.middleware.js";
 import { currentUserId } from "../middleware/auth.middleware.js";
-import { placeOrder } from "../services/order.service.js";
+import { placeOrder, listOrders, getOrder } from "../services/order.service.js";
 import type { ShippingAddress } from "../services/order.service.js";
 
 function validationError(details: Record<string, string>): AppError {
@@ -68,6 +68,36 @@ export async function checkout(req: Request, res: Response, next: NextFunction):
         const shipping = parseShippingAddress(req.body);
         const order = await placeOrder(currentUserId(req), shipping);
         res.status(201).json({ data: order });
+    } catch (err) {
+        next(err);
+    }
+}
+
+function parseOrderId(raw: unknown): number {
+    if (typeof raw !== "string" || !/^[1-9][0-9]*$/.test(raw)) {
+        throw validationError({ orderId: "Order id must be a positive whole number." });
+    }
+    const id = Number(raw);
+    if (!Number.isSafeInteger(id)) {
+        throw validationError({ orderId: "Order id must be a positive whole number." });
+    }
+    return id;
+}
+
+export async function listMyOrders(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+        const orders = await listOrders(currentUserId(req));
+        res.status(200).json({ data: orders });
+    } catch (err) {
+        next(err);
+    }
+}
+
+export async function viewOrder(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+        const orderId = parseOrderId(req.params.orderId);
+        const order = await getOrder(currentUserId(req), orderId);
+        res.status(200).json({ data: order });
     } catch (err) {
         next(err);
     }

@@ -1,5 +1,5 @@
 import type { PoolClient } from "pg";
-import { withTransaction } from "../config/db.js";
+import { query, withTransaction } from "../config/db.js";
 import { AppError } from "../middleware/error.middleware.js";
 
 export type ShippingAddress = {
@@ -34,6 +34,25 @@ type CartLineLocked = {
     quantity: number;
 };
 
+export type OrderSummary = {
+    id: number;
+    status: string;
+    total: string;
+    createdAt: Date;
+    itemCount: number;
+};
+
+type OrderRow = {
+    id: number;
+    status: string;
+    total: string;
+    createdAt: Date;
+    fullName: string;
+    address: string;
+    city: string;
+    postalCode: string;
+};
+
 function emptyCartError(): AppError {
     return new AppError(400, "EMPTY_CART", "Your cart is empty.");
 }
@@ -45,6 +64,10 @@ function insufficientStockError(details: Record<string, string>): AppError {
         "Some items are no longer available in the quantity you asked for.",
         details
     );
+}
+
+function orderNotFoundError(): AppError {
+    return new AppError(404, "ORDER_NOT_FOUND", "Order not found.");
 }
 
 function outOfStockMessage(line: CartLineLocked): string {
@@ -108,6 +131,40 @@ const CLEAR_CART_SQL = `
     DELETE FROM cart_items
     WHERE cart_id = $1`;
 
+const LIST_ORDERS_SQL = `
+    SELECT  o.order_id::int AS id,
+            o.status,
+            o.total,
+            o.created_at AS "createdAt",
+            COALESCE(sum(oi.quantity), 0)::int AS "itemCount"
+    FROM orders AS o
+    LEFT JOIN order_items AS oi ON oi.order_id = o.order_id
+    WHERE o.user_id = $1
+    GROUP BY o.order_id
+    ORDER BY o.created_at DESC, o.order_id DESC`;
+
+const GET_ORDER_SQL = `
+    SELECT  order_id::int AS id,
+            status,
+            total,
+            created_at AS "createdAt",
+            shipping_full_name AS "fullName",
+            shipping_address AS "address",
+            shipping_city AS "city",
+            shipping_postal_code AS "postalCode"
+    FROM orders
+    WHERE order_id = $1 AND user_id = $2`;
+
+const GET_ORDER_ITEMS_SQL = `
+    SELECT  product_id::int AS "productId",
+            product_title AS "productTitle",
+            unit_price AS "unitPrice",
+            quantity,
+            unit_price * quantity AS subtotal
+    FROM order_items
+    WHERE order_id = $1
+    ORDER BY product_id`;
+
 export async function placeOrder(userId: number, shipping: ShippingAddress): Promise<Order> {
     return withTransaction(async (client: PoolClient) => {
         // Lock this customer's cart, so the same cart can't be checked out twice at once.
@@ -170,4 +227,34 @@ export async function placeOrder(userId: number, shipping: ShippingAddress): Pro
             items: itemsResult.rows,
         };
     });
+}
+
+
+export async function listOrders(userId: number): Promise<OrderSummary[]> {
+    const result = await query<OrderSummary>(LIST_ORDERS_SQL, [userId]);
+    return result.rows;
+}
+
+export async function getOrder(userId: number, orderId: number): Promise<Order> {
+    const orderResult = await query<OrderRow>(GET_ORDER_SQL, [orderId, userId]);
+    const row = orderResult.rows[0];
+    if (!row) {
+        throw orderNotFoundError();
+    }
+
+    const itemsResult = await query<OrderItem>(GET_ORDER_ITEMS_SQL, [orderId]);
+
+    return {
+        id: row.id,
+        status: row.status,
+        total: row.total,
+        createdAt: row.createdAt,
+        shippingAddress: {
+            fullName: row.fullName,
+            address: row.address,
+            city: row.city,
+            postalCode: row.postalCode,
+        },
+        items: itemsResult.rows,
+    };
 }
