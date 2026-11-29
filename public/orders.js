@@ -70,7 +70,7 @@ function renderOrderList(orders) {
 
 async function loadOrders() {
     ordersTitle.textContent = "My orders";
-    document.title = "My orders";
+    setPageTitle("My orders")
     ordersList.hidden = true;
     orderDetail.hidden = true;
     showStatus("Loading your orders...");
@@ -93,6 +93,79 @@ async function loadOrders() {
     }
 
     renderOrderList(result.body.data);
+}
+
+function buildOrderItem(item) {
+    const row = el("li", "order-item");
+    row.append(
+        el("span", "order-item-title", item.productTitle),
+        el("span", "order-item-detail", item.quantity + " x " + money(item.unitPrice)),
+        el("span", "order-item-total", money(item.subtotal))
+    );
+    return row;
+}
+
+function renderOrder(order) {
+    setPageTitle("Order #" + order.id);
+    ordersTitle.textContent = "Order #" + order.id;
+    showStatus("");
+
+    orderDetail.replaceChildren();
+    orderDetail.appendChild(
+        el("p", "order-meta", "Placed " + formatDate(order.createdAt) + " \u00b7 " + statusLabel(order.status))
+    );
+
+    const items = el("ul", "order-items");
+    for (const item of order.items) {
+        items.appendChild(buildOrderItem(item));
+    }
+    orderDetail.appendChild(items);
+
+    const total = el("p", "order-total");
+    total.append(el("span", "", "Total"), el("strong", "", money(order.total)));
+    orderDetail.appendChild(total);
+
+    const ship = order.shippingAddress;
+    const shipping = el("section", "order-shipping");
+    shipping.append(
+        el("h2", "", "Shipped to"),
+        el("p", "", ship.fullName),
+        el("p", "", ship.address),
+        el("p", "", ship.city + " " + ship.postalCode)
+    );
+    orderDetail.appendChild(shipping);
+
+    orderDetail.hidden = false;
+}
+
+async function loadOrder(id) {
+    ordersList.hidden = true;
+    orderDetail.hidden = true;
+    showStatus("Loading your order...");
+
+    let result;
+    try {
+        result = await apiRequest("/api/orders/" + encodeURIComponent(id));
+    } catch {
+        showStatus("We could not reach the server. Please try again.", true);
+        return;
+    }
+
+    if (result.status === 401) {
+        redirectToLogin();
+        return;
+    }
+    if (result.status === 400 || result.status === 404) {
+        ordersTitle.textContent = "Order not found";
+        showStatus("We could not find that order.");
+        return;
+    }
+    if (!result.ok) {
+        showStatus("We are having trouble loading this order right now.", true);
+        return;
+    }
+
+    renderOrder(result.body.data);
 }
 
 async function start() {

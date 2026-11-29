@@ -1,3 +1,21 @@
+const STORE_NAME = "CircuitLine";
+
+function setPageTitle(title) {
+    document.title = title ? title + " | " + STORE_NAME : STORE_NAME;
+}
+
+function renderBrand() {
+    const header = document.querySelector("header");
+    if (!header || header.querySelector(".brand")) {
+        return;
+    }
+    const brand = document.createElement("a");
+    brand.className = "brand";
+    brand.href = "/";
+    brand.textContent = STORE_NAME;
+    header.prepend(brand);
+}
+
 let currentUser = null;
 
 async function apiRequest(url, options = {}) {
@@ -54,22 +72,19 @@ function renderAuthNav() {
     nav.textContent = "";
 
     if (currentUser) {
-        const name = document.createElement("span");
-        name.className = "auth-name";
-        name.textContent = currentUser.fullName;
+                const orders = document.createElement("a");
+        orders.className = "auth-link";
+        orders.href = "/orders.html";
+        orders.textContent = "My orders";
 
         const button = document.createElement("button");
         button.type = "button";
         button.className = "auth-link";
         button.textContent = "Log out";
+        button.setAttribute("aria-label", "Log out " + currentUser.fullName);
         button.addEventListener("click", logout);
 
-        const orders = document.createElement("a");
-        orders.className = "auth-link";
-        orders.href = "/orders.html";
-        orders.textContent = "My orders";
-
-        nav.append(name, orders, button);
+        nav.append(orders, button);
     } else {
         const link = document.createElement("a");
         link.className = "auth-link";
@@ -85,6 +100,8 @@ async function initAuth() {
 }
 
 const authReady = initAuth();
+setPageTitle(document.title);
+renderBrand();
 
 function getNextUrl() {
     const next = new URLSearchParams(window.location.search).get("next");

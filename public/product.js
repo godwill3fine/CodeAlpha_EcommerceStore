@@ -91,7 +91,7 @@ function renderProduct(product) {
     }
 
     productBrand.textContent = product.brand || "";
-    productTitle.textContent = product.title;
+    setPageTitle(product.title);
     productPrice.textContent = "$" + product.price;
     productDescription.textContent = product.description || "";
     

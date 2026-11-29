@@ -205,8 +205,8 @@ export async function placeOrder(userId: number, shipping: ShippingAddress): Pro
 
         const itemsResult = await client.query<OrderItem>(INSERT_ITEMS_SQL, [order.id, cartId]);
 
-        // Take the stock. A line that no longer has enough stock is skipped by the SQL,
-        // so a short row count means something changed and the whole order must be undone.
+        /* Take the stock. A line that no longer has enough stock is skipped by the SQL,
+        so a short row count means something changed and the whole order must be undone.*/
         const stockResult = await client.query(REDUCE_STOCK_SQL, [cartId]);
         if ((stockResult.rowCount ?? 0) !== lines.length) {
             throw new AppError(
