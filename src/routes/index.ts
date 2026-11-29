@@ -8,6 +8,8 @@ import { register, login, logout, me } from "../controllers/auth.controller.js";
 import { AppError } from "../middleware/error.middleware.js";
 import { requireAuth } from "../middleware/auth.middleware.js";
 
+import { checkout, listMyOrders, viewOrder } from "../controllers/order.controller.js";
+
 const router = Router();
 
 router.get("/health", getHealth);
@@ -21,6 +23,9 @@ router.get("/cart", requireAuth, viewCart);
 router.post("/cart/items", requireAuth, addCartItem);
 router.patch("/cart/items/:itemId", requireAuth, changeCartItem);
 router.delete("/cart/items/:itemId", requireAuth, deleteCartItem);
+router.post("/orders", requireAuth, checkout);
+router.get("/orders", requireAuth, listMyOrders);
+router.get("/orders/:orderId", requireAuth, viewOrder);
 
 
 export default router;

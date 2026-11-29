@@ -64,7 +64,12 @@ function renderAuthNav() {
         button.textContent = "Log out";
         button.addEventListener("click", logout);
 
-        nav.append(name, button);
+        const orders = document.createElement("a");
+        orders.className = "auth-link";
+        orders.href = "/orders.html";
+        orders.textContent = "My orders";
+
+        nav.append(name, orders, button);
     } else {
         const link = document.createElement("a");
         link.className = "auth-link";
