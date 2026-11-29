@@ -24,7 +24,6 @@ function renderProducts(products) {
         }
 
         // The media box always exists, so the card keeps its shape.
-        // If the image is missing or fails to load, the box shows a placeholder icon.
         const media = document.createElement("div");
         media.className = "product-media";
         if (product.imageUrl !== null) {

@@ -5,8 +5,10 @@
         "Behaviour",
         "bellroy",
         "codealpha",
+        "EADDRINUSE",
         "earcup",
         "ecommercestore",
+        "ECONNREFUSED",
         "fkey",
         "ILIKE",
         "keycaps",
@@ -14,11 +16,13 @@
         "leakproof",
         "maxlength",
         "multipoint",
+        "normalised",
         "novalidate",
         "ORDINALITY",
         "parameterised",
         "soundmax",
         "stagg",
-        "ultrasharp"
+        "ultrasharp",
+        "Wireframes"
     ]
 }
