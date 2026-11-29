@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product</title>
+    <link rel="stylesheet" href="styles.css">
+    <!--google fonts-->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block" />
+</head>
+<body>
+    <header>
+        <form id="search-form" action="index.html" method="get">
+            <input type="search" name="search" placeholder="Search products" id="search-input" aria-label="Search products" maxlength="100">
+            <button type="submit" id="search-btn" aria-label="Search">
+                <span class="material-symbols-outlined" aria-hidden="true">search</span>
+            </button>
+        </form>
+        <ul id="nav-links">
+            <li><a href="index.html">Products</a></li>
+            <li><a href="#">About</a></li>
+            <li><a href="#">Support</a></li>
+        </ul>
+        <ul id="nav-icons">
+            <li>
+                <button type="button" id="cart-toggle" aria-label="Open cart" aria-expanded="false" aria-controls="cart-panel">
+                    <span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span>
+                    <span id="cart-count" hidden>0</span>
+                </button>
+            </li>
+            <!-- menu button stays hidden until it has behaviour -->
+            <li hidden><span class="material-symbols-outlined" role="img" aria-label="Menu">menu</span></li>
+        </ul>
+    </header>
+    <main>
+        <a href="index.html" class="back-link">Back to products</a>
+        <p id="status" role="status"></p>
+        <button id="retry-btn" type="button" hidden>Try Again</button>
+        <article id="product-detail" hidden>
+            <div id="product-media" class="product-media"></div>
+            <div id="product-info">
+                <p class="product-brand" id="product-brand"></p>
+                <h1 id="product-title"></h1>
+                <p id="product-price"></p>
+                <p id="product-stock"></p>
+                <p id="product-description"></p>
+                <div class="quantity" role="group" aria-label="Quantity">
+                    <button type="button" id="quantity-decrease" aria-label="Decrease quantity">−</button>
+                    <output id="quantity">1</output>
+                    <button type="button" id="quantity-increase" aria-label="Increase quantity">+</button>
+                </div>
+                <button type="button" id="add-to-cart-btn" class="add-to-cart">Add to cart</button>
+            </div>
+        </article>
+    </main>
+    <script src="/auth.js"></script>
+    <script src="/cart.js"></script>
+    <script src="/product.js"></script>
+</body>
+</html>

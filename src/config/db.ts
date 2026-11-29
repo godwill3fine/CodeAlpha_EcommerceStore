@@ -1,4 +1,5 @@
 import { Pool, QueryResult, QueryResultRow} from "pg";
+import { PoolClient } from "pg";
 import { env } from "./env.js";
 
 export const pool = new Pool ({
@@ -32,3 +33,22 @@ export const connectDB = async (): Promise <void> => {
         client.release();
     }
 };
+
+export async function withTransaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+        const result = await work(client);
+        await client.query("COMMIT");
+        return result;
+    } catch (err) {
+        try {
+            await client.query("ROLLBACK");
+        } catch {
+            // the connection itself failed; the original error is the one to report
+        }
+        throw err;
+    } finally {
+        client.release();
+    }
+}
